@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Study Planner</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="auth-shell">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <p class="eyebrow">Smart Study Planner</p>
+        <h1>Your study account</h1>
+        <p class="auth-note">Create a free account so your tasks and focus timer stay saved in your browser.</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="signInTab" class="tab active" type="button">Sign in</button>
+        <button id="signUpTab" class="tab" type="button">Sign up</button>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <label for="authUsername">Username</label>
+        <input id="authUsername" type="text" placeholder="Type a username" required />
+
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" placeholder="Choose a password" required />
+
+        <button type="submit" class="add-btn" id="authSubmit">Sign in</button>
+      </form>
+
+      <p id="authMessage" class="auth-message"></p>
+    </section>
+  </div>
+
+  <div class="app-shell hidden">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Smart Study Planner</p>
+        <h1>Study goals made simple</h1>
+      </div>
+      <div class="user-panel">
+        <span class="user-badge">Signed in as <strong id="currentUser">Guest</strong></span>
+        <button id="logoutBtn" class="secondary-btn" type="button">Logout</button>
+        <button id="themeToggle" class="theme-toggle" aria-label="Toggle dark mode">🌙</button>
+      </div>
+    </header>
+
+    <section class="summary-card">
+      <div>
+        <p class="summary-label">Daily progress</p>
+        <strong id="completedCount">0</strong> / <span id="totalCount">0</span> tasks completed
+      </div>
+      <div class="progress-wrap" aria-label="Progress bar">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+    </section>
+
+    <section class="timer-card">
+      <div class="timer-header">
+        <div>
+          <p class="summary-label">Focus session</p>
+          <h2 id="timerTaskName">No active task</h2>
+        </div>
+        <div class="timer-badge" id="timerStatus">Ready</div>
+      </div>
+      <div class="timer-display" id="timerDisplay">00:00</div>
+      <div class="timer-actions">
+        <button id="timerStart" class="add-btn" type="button">Start</button>
+        <button id="timerPause" class="secondary-btn" type="button">Pause</button>
+        <button id="timerReset" class="secondary-btn" type="button">Reset</button>
+      </div>
+      <p class="timer-note" id="timerNote">Select a task and press start to begin a focused study session.</p>
+    </section>
+
+    <section class="task-card">
+      <p class="account-note">Your tasks are saved to your account and will be available the next time you sign in.</p>
+      <form id="taskForm" class="task-form">
+        <label for="subjectInput">Subject</label>
+        <input id="subjectInput" type="text" placeholder="Enter subject" required />
+
+        <label for="durationInput">Study time (minutes)</label>
+        <input id="durationInput" type="number" min="1" placeholder="30" required />
+
+        <button type="submit" class="add-btn">Add task</button>
+      </form>
+
+      <div class="task-list-header">
+        <h2>Today's tasks</h2>
+        <button id="clearAll" class="secondary-btn">Clear all</button>
+      </div>
+      <ul id="taskList" class="task-list"></ul>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
