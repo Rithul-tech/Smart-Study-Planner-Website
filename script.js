@@ -59,6 +59,10 @@ function saveStoredObject(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
+function normalizeUsername(username) {
+  return username.trim().toLowerCase();
+}
+
 function loadSettings() {
   const sessionData = getStoredObject(SESSION_KEY);
   if (sessionData.username) {
@@ -128,7 +132,9 @@ function loadUserTasks() {
 }
 
 function updateCurrentUser() {
-  currentUserEl.textContent = currentUser || 'Guest';
+  const users = getUserAccounts();
+  const displayName = currentUser && users[currentUser] ? users[currentUser].displayName || currentUser : currentUser;
+  currentUserEl.textContent = displayName || 'Guest';
 }
 
 function showAuthScreen() {
@@ -188,7 +194,7 @@ function signInUser(username, password) {
   setAuthMessage('Signed in successfully.', 'var(--accent)');
 }
 
-function signUpUser(username, password) {
+function signUpUser(username, password, displayName) {
   const users = getUserAccounts();
   if (users[username]) {
     setAuthMessage('Username already exists. Choose another.');
@@ -197,6 +203,7 @@ function signUpUser(username, password) {
 
   users[username] = {
     password,
+    displayName,
     createdAt: new Date().toISOString(),
   };
   saveUserAccounts(users);
@@ -210,8 +217,9 @@ function signUpUser(username, password) {
 
 function handleAuthSubmit(event) {
   event.preventDefault();
-  const username = authUsername.value.trim();
+  const rawUsername = authUsername.value.trim();
   const password = authPassword.value.trim();
+  const username = normalizeUsername(rawUsername);
 
   if (!username || !password) {
     setAuthMessage('Please enter both username and password.');
@@ -221,7 +229,7 @@ function handleAuthSubmit(event) {
   if (authMode === 'signin') {
     signInUser(username, password);
   } else {
-    signUpUser(username, password);
+    signUpUser(username, password, rawUsername);
   }
 }
 
@@ -469,19 +477,33 @@ function playAlarmSound() {
   try {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     const context = new AudioContext();
-    const oscillator = context.createOscillator();
     const gain = context.createGain();
-
-    oscillator.type = 'sine';
-    oscillator.frequency.value = 880;
     gain.gain.value = 0.15;
-
-    oscillator.connect(gain);
     gain.connect(context.destination);
 
-    oscillator.start();
-    oscillator.stop(context.currentTime + 1);
-    oscillator.onended = () => context.close();
+    const melody = [
+      { freq: 523.25, duration: 0.25 },
+      { freq: 659.25, duration: 0.25 },
+      { freq: 783.99, duration: 0.25 },
+      { freq: 1046.5, duration: 0.4 },
+      { freq: 783.99, duration: 0.25 },
+      { freq: 659.25, duration: 0.25 },
+      { freq: 523.25, duration: 0.5 },
+    ];
+
+    let time = context.currentTime;
+    melody.forEach(note => {
+      const oscillator = context.createOscillator();
+      oscillator.type = 'triangle';
+      oscillator.frequency.value = note.freq;
+      oscillator.connect(gain);
+      oscillator.start(time);
+      oscillator.stop(time + note.duration);
+      time += note.duration;
+    });
+
+    const totalTime = melody.reduce((sum, note) => sum + note.duration, 0);
+    setTimeout(() => context.close(), (totalTime + 0.1) * 1000);
   } catch (error) {
     console.warn('Alarm sound could not be played.', error);
   }
@@ -605,7 +627,7 @@ logoutBtn.addEventListener('click', handleLogout);
 themeToggle.addEventListener('click', () => {
   const isDark = document.body.classList.toggle('dark');
   themeToggle.textContent = isDark ? '☀️' : '🌙';
-  saveStoredObject(THEME_KEY, isDark ? 'dark' : 'light');
+  localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
 });
 
 timerStartBtn.addEventListener('click', startTimer);
