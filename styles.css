@@ -196,6 +196,40 @@ h1 {
   margin-bottom: 24px;
 }
 
+.rewards-panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.stat-block {
+  background: rgba(79, 70, 229, 0.06);
+  border-radius: 20px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.stat-block strong {
+  font-size: 1.4rem;
+  line-height: 1.1;
+}
+
+.reward-message {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: #eff6ff;
+  color: #3730a3;
+  font-weight: 600;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+.reward-message.hidden {
+  display: none;
+}
+
 .summary-label {
   color: var(--muted);
   margin: 0 0 8px;

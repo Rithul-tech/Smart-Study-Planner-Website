@@ -18,6 +18,10 @@ const totalCount = document.getElementById('totalCount');
 const progressBar = document.getElementById('progressBar');
 const themeToggle = document.getElementById('themeToggle');
 const clearAllBtn = document.getElementById('clearAll');
+const xpAmount = document.getElementById('xpAmount');
+const levelName = document.getElementById('levelName');
+const streakCount = document.getElementById('streakCount');
+const rewardMessage = document.getElementById('rewardMessage');
 const timerDisplay = document.getElementById('timerDisplay');
 const timerTaskName = document.getElementById('timerTaskName');
 const timerStatus = document.getElementById('timerStatus');
@@ -28,6 +32,7 @@ const timerResetBtn = document.getElementById('timerReset');
 
 const USER_KEY = 'smart-study-planner-users';
 const TASK_STORE_KEY = 'smart-study-planner-user-tasks';
+const USER_STATS_KEY = 'smart-study-planner-user-stats';
 const SESSION_KEY = 'smart-study-planner-session';
 const TIMER_STORE_KEY = 'smart-study-planner-user-timer';
 const THEME_KEY = 'smart-study-planner-theme';
@@ -79,6 +84,7 @@ function loadSettings() {
     showAppScreen();
     loadUserTasks();
     loadTimerState();
+    loadStats();
   } else {
     showAuthScreen();
   }
@@ -110,6 +116,14 @@ function saveTaskStore(store) {
   saveStoredObject(TASK_STORE_KEY, store);
 }
 
+function getUserStatsStore() {
+  return getStoredObject(USER_STATS_KEY);
+}
+
+function saveUserStatsStore(store) {
+  saveStoredObject(USER_STATS_KEY, store);
+}
+
 function getTimerStore() {
   return getStoredObject(TIMER_STORE_KEY);
 }
@@ -125,6 +139,23 @@ function saveTasks() {
   saveTaskStore(store);
 }
 
+function getUserStats() {
+  const store = getUserStatsStore();
+  return store[currentUser] || {
+    xp: 0,
+    streakDays: 0,
+    lastCompletedDate: null,
+    badges: [],
+  };
+}
+
+function saveUserStats(stats) {
+  if (!currentUser) return;
+  const store = getUserStatsStore();
+  store[currentUser] = stats;
+  saveUserStatsStore(store);
+}
+
 function loadUserTasks() {
   const store = getTaskStore();
   tasks = store[currentUser] || [];
@@ -135,6 +166,79 @@ function updateCurrentUser() {
   const users = getUserAccounts();
   const displayName = currentUser && users[currentUser] ? users[currentUser].displayName || currentUser : currentUser;
   currentUserEl.textContent = displayName || 'Guest';
+}
+
+function getLevelForXp(xp) {
+  const level = Math.max(1, Math.floor(xp / 100) + 1);
+  const tierNames = {
+    1: 'Beginner',
+    2: 'Committed',
+    3: 'Focus Seeker',
+    4: 'Study Pro',
+    5: 'Focus Master',
+    6: 'Elite Scholar',
+  };
+  return tierNames[level] || `Level ${level}`;
+}
+
+function showRewardMessage(message) {
+  rewardMessage.textContent = message;
+  rewardMessage.classList.remove('hidden');
+  clearTimeout(window._rewardMessageTimeout);
+  window._rewardMessageTimeout = setTimeout(() => {
+    rewardMessage.classList.add('hidden');
+  }, 4500);
+}
+
+function updateUserStatsUI() {
+  const stats = getUserStats();
+  xpAmount.textContent = stats.xp;
+  streakCount.textContent = stats.streakDays;
+  levelName.textContent = getLevelForXp(stats.xp);
+}
+
+function updateUserStatsOnCompletion(task) {
+  const stats = getUserStats();
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  const updated = { ...stats };
+  updated.xp += 10;
+
+  if (stats.lastCompletedDate === yesterday) {
+    updated.streakDays += 1;
+  } else if (stats.lastCompletedDate !== today) {
+    updated.streakDays = 1;
+  }
+  updated.lastCompletedDate = today;
+
+  const badgeThresholds = [50, 100, 200];
+  const badgeNames = {
+    50: 'Rising Star',
+    100: 'Study Warrior',
+    200: 'Focus Legend',
+  };
+  const unlockedBadges = badgeThresholds.filter(threshold => stats.xp < threshold && updated.xp >= threshold);
+
+  if (unlockedBadges.length) {
+    unlockedBadges.forEach(threshold => {
+      const badge = badgeNames[threshold];
+      if (!updated.badges.includes(badge)) {
+        updated.badges.push(badge);
+      }
+    });
+    const names = unlockedBadges.map(threshold => badgeNames[threshold]).join(', ');
+    showRewardMessage(`Unlocked badge: ${names}! +10 XP and streak kept going 🔥`);
+  } else {
+    showRewardMessage(`+10 XP! Keep the streak alive.`);
+  }
+
+  saveUserStats(updated);
+  updateUserStatsUI();
+}
+
+function loadStats() {
+  updateUserStatsUI();
 }
 
 function showAuthScreen() {
@@ -190,6 +294,7 @@ function signInUser(username, password) {
   saveSession();
   loadUserTasks();
   loadTimerState();
+  loadStats();
   showAppScreen();
   setAuthMessage('Signed in successfully.', 'var(--accent)');
 }
@@ -211,6 +316,7 @@ function signUpUser(username, password, displayName) {
   saveSession();
   loadUserTasks();
   loadTimerState();
+  loadStats();
   showAppScreen();
   setAuthMessage('Account created. Welcome!', 'var(--accent)');
 }
@@ -518,6 +624,7 @@ function completeActiveTask() {
   if (activeTask) {
     activeTask.completed = true;
     saveTasks();
+    updateUserStatsOnCompletion(activeTask);
   }
 
   saveTimerState();
@@ -566,7 +673,11 @@ function deleteTask(taskId) {
 function toggleComplete(taskId) {
   tasks = tasks.map(task => {
     if (task.id === taskId) {
-      return { ...task, completed: !task.completed };
+      const updated = { ...task, completed: !task.completed };
+      if (!task.completed && updated.completed) {
+        updateUserStatsOnCompletion(updated);
+      }
+      return updated;
     }
     return task;
   });
